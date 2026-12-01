@@ -14,9 +14,12 @@
  */
 
 $background = get_field( 'background' ) ?? 'default';
+$size = get_field( 'size' ) ?? 'default';
+
 $classes = array(
 	'block-section',
 	'bg--' . $background,
+	'size--' . $size,
 );
 
 $wrapper_attributes = ! empty( $is_preview )

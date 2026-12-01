@@ -29,6 +29,33 @@
             "allow_in_bindings": 0,
             "layout": "vertical",
             "save_other_choice": 0
+        },
+        {
+            "key": "field_6b0e953336b07",
+            "label": "Taille",
+            "name": "size",
+            "aria-label": "",
+            "type": "radio",
+            "instructions": "",
+            "required": 0,
+            "conditional_logic": 0,
+            "wrapper": {
+                "width": "",
+                "class": "",
+                "id": ""
+            },
+            "choices": {
+                "default": "Par defaut",
+                "large": "Large",
+                "full": "Full"
+            },
+            "default_value": "default",
+            "return_format": "value",
+            "allow_null": 0,
+            "other_choice": 0,
+            "allow_in_bindings": 0,
+            "layout": "vertical",
+            "save_other_choice": 0
         }
     ],
     "location": [
@@ -52,5 +79,5 @@
     "display_title": "",
     "allow_ai_access": false,
     "ai_description": "",
-    "modified": 1795076098
+    "modified": 1796118020
 }
