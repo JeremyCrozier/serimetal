@@ -7,7 +7,11 @@
                     </a>
                     <div class="footer-logo-scmf">
                         <p class="heading-small">Adhérent au SCMF</p>
+<<<<<<< HEAD
                         <img src="/wp-content/uploads/icons/logo-scmf.png" alt="SCMF" width="182" height="58">
+=======
+                        <img src="/wp-content/uploads/icons/logo-scmf.png" alt="SCMF" width="91" height="29">
+>>>>>>> staging
                     </div>
                 </div>
 

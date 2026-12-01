@@ -14,9 +14,18 @@
  */
 
 $background = get_field( 'background' ) ?? 'default';
+<<<<<<< HEAD
 $classes = array(
 	'block-section',
 	'bg--' . $background,
+=======
+$size = get_field( 'size' ) ?? 'default';
+
+$classes = array(
+	'block-section',
+	'bg--' . $background,
+	'size--' . $size,
+>>>>>>> staging
 );
 
 $wrapper_attributes = ! empty( $is_preview )

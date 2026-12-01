@@ -77,7 +77,34 @@
         }
     }
 
+<<<<<<< HEAD
     &:has(.swiper) {
         overflow: hidden;
+=======
+    &.size--large {
+        > .inside {
+            width: $wide-size;
+        }
+    }
+
+    &.size--full {
+        > .inside {
+            width: 100%;
+        }
+    }
+
+    &.size--full {
+        width: 100%;
+    }
+
+    &:has(.swiper) {
+        overflow: hidden;
+
+        .block-section {
+            &:has(.swiper) {
+                overflow: visible;
+            }
+        }
+>>>>>>> staging
     }
 }
