@@ -23,8 +23,24 @@ $video_desktop = is_string( $video_desktop ) ? $video_desktop : '';
 $video_mobile  = is_string( $video_mobile ) ? $video_mobile : '';
 $classes       = array( 'block-hero', 'bg--dark' );
 
-if ( $video_mobile ) {
-	$classes[] = 'has-mobile-video';
+$video_breakpoint = 992;
+$motion_query     = '(prefers-reduced-motion: no-preference)';
+$video_sources    = array();
+
+if ( $video_desktop && $video_mobile ) {
+	$video_sources[] = array(
+		'src'   => $video_mobile,
+		'media' => '(max-width: ' . $video_breakpoint . 'px) and ' . $motion_query,
+	);
+	$video_sources[] = array(
+		'src'   => $video_desktop,
+		'media' => '(min-width: ' . ( $video_breakpoint + 1 ) . 'px) and ' . $motion_query,
+	);
+} elseif ( $video_desktop || $video_mobile ) {
+	$video_sources[] = array(
+		'src'   => $video_desktop ? $video_desktop : $video_mobile,
+		'media' => $motion_query,
+	);
 }
 
 $wrapper_attributes = ! empty( $is_preview )
@@ -41,15 +57,20 @@ $poster      = $image_url ? ' poster="' . esc_url( $image_url ) . '"' : '';
 
 <header <?php echo $wrapper_attributes; ?>>
 	<div class="hero-media"<?php echo $media_style; ?>>
-		<?php if ( $video_desktop ) : ?>
-			<video class="hero-video hero-video--desktop" autoplay muted loop playsinline<?php echo $poster; ?>>
-				<source src="<?php echo esc_url( $video_desktop ); ?>">
-			</video>
-		<?php endif; ?>
-
-		<?php if ( $video_mobile ) : ?>
-			<video class="hero-video hero-video--mobile" autoplay muted loop playsinline<?php echo $poster; ?>>
-				<source src="<?php echo esc_url( $video_mobile ); ?>">
+		<?php if ( $video_sources ) : ?>
+			<video class="hero-video" autoplay muted loop playsinline<?php echo $poster; ?>>
+				<?php foreach ( $video_sources as $source ) : ?>
+					<?php $video_type = wp_check_filetype( $source['src'] ); ?>
+					<source
+						src="<?php echo esc_url( $source['src'] ); ?>"
+						<?php if ( ! empty( $video_type['type'] ) ) : ?>
+							type="<?php echo esc_attr( $video_type['type'] ); ?>"
+						<?php endif; ?>
+						<?php if ( ! empty( $source['media'] ) ) : ?>
+							media="<?php echo esc_attr( $source['media'] ); ?>"
+						<?php endif; ?>
+					>
+				<?php endforeach; ?>
 			</video>
 		<?php endif; ?>
 

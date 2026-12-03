@@ -23,27 +23,6 @@
         object-fit: cover;
     }
 
-    .hero-video--mobile {
-        display: none;
-    }
-
-    // A mobile file on its own stays visible at every width.
-    &:not(:has(.hero-video--desktop)) .hero-video--mobile {
-        display: block;
-    }
-
-    &.has-mobile-video {
-        @media (max-width: $tablet) {
-            .hero-video--desktop {
-                display: none;
-            }
-
-            .hero-video--mobile {
-                display: block;
-            }
-        }
-    }
-
     .hero-overlay {
         position: absolute;
         inset: 0;
