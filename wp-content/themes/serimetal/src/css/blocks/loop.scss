@@ -284,10 +284,22 @@
     }
 
     .loop:not(.swiper-wrapper) {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: 1fr;
         gap: 16px;
         transition: opacity 0.35s ease, transform 0.35s ease;
+
+        &:has(> .realisation-card:nth-child(2):last-child) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        > .realisation-card {
+            display: flex;
+        }
+
+        .realisation-card__link {
+            width: 100%;
+        }
 
         &.is-fading {
             opacity: 0;
@@ -304,8 +316,6 @@
     .realisation-card__link {
         position: relative;
         display: flex;
-        align-items: stretch;
-        gap: 256px;
         min-height: 425px;
         padding: 32px;
         overflow: hidden;
@@ -329,20 +339,16 @@
         pointer-events: none;
     }
 
-    .realisation-card__main,
-    .realisation-card__aside {
+    .realisation-card__main {
         position: relative;
         z-index: 1;
-        min-width: 0;
-    }
-
-    .realisation-card__main {
         display: flex;
         flex: 1 1 auto;
         flex-direction: column;
         justify-content: space-between;
         align-items: flex-start;
         gap: 24px;
+        min-width: 0;
 
         .btn-ghost-secondary {
             width: auto;
@@ -356,62 +362,8 @@
     }
 
     .heading-medium,
-    .realisation-card__excerpt,
-    .realisation-card__more,
-    .realisation-card__value,
-    .realisation-card__coords {
+    .realisation-card__content {
         color: $light-100;
-    }
-
-    .realisation-card__aside {
-        display: flex;
-        flex: 0 0 433px;
-        flex-direction: column;
-        gap: 8px;
-        width: 433px;
-    }
-
-    .realisation-card__facts {
-        display: flex;
-        flex-direction: column;
-        justify-content: flex-end;
-        gap: 16px;
-        min-height: 0;
-        padding: 12px;
-        background-color: $dark-50;
-        backdrop-filter: blur(4px);
-    }
-
-    .realisation-card__fact {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        margin: 0;
-    }
-
-    .realisation-card__map {
-        position: relative;
-        flex: 1 1 0;
-        min-height: 0;
-        overflow: hidden;
-        filter: grayscale(100%);
-
-        .map-overlay {
-            position: absolute;
-            inset: 0;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: $dark-40;
-            pointer-events: none;
-        }
-
-        .map_part {
-            width: 100%;
-            height: 100%;
-            border: 0;
-        }
     }
 
     .realisation-card--empty {
@@ -461,24 +413,8 @@
             flex-direction: column;
         }
 
-        .realisation-card__link {
-            flex-direction: column;
-            gap: 24px;
-            min-height: 0;
-        }
-
-        .realisation-card__aside {
-            flex-basis: auto;
-            width: 100%;
-        }
-
-        .realisation-card__facts,
-        .realisation-card__map {
-            flex: 1 1 auto;
-        }
-
-        .realisation-card__map {
-            min-height: 160px;
+        .loop:not(.swiper-wrapper):has(> .realisation-card:nth-child(2):last-child) {
+            grid-template-columns: 1fr;
         }
     }
 

@@ -1,8 +1,12 @@
+import Swiper from "swiper";
+import { Mousewheel, Navigation, Pagination } from "swiper/modules";
+
 (function ($, window) {
     "use strict";
 
     let lastFocus = null;
     let closing = false;
+    let gallerySwiper = null;
 
     function modal() {
         return $("#realisation-modal");
@@ -37,7 +41,7 @@
         return match ? match[2] : "";
     }
 
-    function imageUrls($link) {
+    function mediaUrls($link) {
         const raw = $link.attr("data-images");
         let urls = [];
 
@@ -56,7 +60,7 @@
         }
 
         if (urls.length) {
-            return urls.slice(0, 3);
+            return urls;
         }
 
         const background = backgroundUrl($link.get(0));
@@ -64,35 +68,29 @@
         return background ? [background] : [];
     }
 
-    function factValue($link, label, attribute) {
-        let value = "";
-
-        $link.find(".realisation-card__fact").each(function () {
-            const current = $(this).find(".realisation-card__label").text().replace(/\s+/g, " ").trim();
-
-            if (current === label) {
-                value = $(this).find(".realisation-card__value").text().replace(/\s+/g, " ").trim();
-            }
-        });
-
-        if (!value && attribute) {
-            value = $.trim($link.attr(attribute) || "");
-        }
-
-        return value;
+    function isVideo(url) {
+        return /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(url);
     }
 
-    function setPhoto($figure, url, alt) {
-        const $image = $figure.find("img");
+    function mediaSlide(url, title) {
+        const slide = document.createElement("div");
+        slide.className = "swiper-slide";
 
-        if (!url) {
-            hide($figure);
-            $image.removeAttr("src").attr("alt", "");
-            return;
+        if (isVideo(url)) {
+            const video = document.createElement("video");
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = "metadata";
+            video.src = url;
+            slide.appendChild(video);
+            return slide;
         }
 
-        $image.attr({ src: url, alt: alt });
-        show($figure);
+        const image = document.createElement("img");
+        image.alt = title;
+        image.src = url;
+        slide.appendChild(image);
+        return slide;
     }
 
     function blockColor($link) {
@@ -114,102 +112,102 @@
         node.style.removeProperty("--page-color");
     }
 
+    function destroyGallery() {
+        const $panel = dialog();
+        const root = $panel.find(".realisation-modal__gallery").get(0);
+
+        if (root) {
+            root.querySelectorAll("video").forEach(function (video) {
+                video.pause();
+                video.removeAttribute("src");
+                video.load();
+            });
+        }
+
+        if (gallerySwiper) {
+            gallerySwiper.destroy(true, true);
+            gallerySwiper = null;
+        }
+
+        $panel.find(".swiper-wrapper").empty();
+        hide($panel.find(".realisation-modal__gallery"));
+        hide($panel.find(".realisation-modal__nav"));
+    }
+
+    function mountGallery(urls, title) {
+        destroyGallery();
+
+        if (!urls.length) {
+            return;
+        }
+
+        const $gallery = dialog().find(".realisation-modal__gallery");
+        const $nav = dialog().find(".realisation-modal__nav");
+        const wrapper = $gallery.find(".swiper-wrapper").get(0);
+
+        urls.forEach(function (url) {
+            wrapper.appendChild(mediaSlide(url, title));
+        });
+
+        show($gallery);
+        show($nav);
+
+        window.requestAnimationFrame(function () {
+            if (!modal().hasClass("is-open") || !$gallery.is(":visible")) {
+                return;
+            }
+
+            gallerySwiper = new Swiper($gallery.get(0), {
+            modules: [Navigation, Pagination, Mousewheel],
+            slidesPerView: 1,
+            spaceBetween: 40,
+            watchOverflow: true,
+            speed: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400,
+            navigation: {
+                prevEl: $nav.find(".swiper-prev").get(0),
+                nextEl: $nav.find(".swiper-next").get(0)
+            },
+            pagination: {
+                el: $nav.find(".swiper-pagination").get(0),
+                type: "progressbar"
+            },
+            mousewheel: {
+                forceToAxis: true,
+                releaseOnEdges: true
+            },
+            on: {
+                slideChange: function (swiper) {
+                    swiper.el.querySelectorAll("video").forEach(function (video) {
+                        video.pause();
+                    });
+                }
+            }
+        });
+        });
+    }
+
     function resetPanel() {
         const $panel = dialog();
-        const $map = $panel.find(".realisation-modal__map");
 
         setDialogColor("");
         $panel.removeAttr("data-slug");
         $panel.find(".realisation-modal__title").text("");
-        $panel.find(".realisation-modal__excerpt").text("");
-        $panel.find(".realisation-modal__value").text("");
-        $panel.find(".realisation-modal__coords-value").text("");
-        $map.find("iframe").removeAttr("src").attr("title", "");
-        setPhoto($panel.find(".realisation-modal__photo--main"), "", "");
-        $panel.find(".realisation-modal__aside .realisation-modal__photo").each(function () {
-            setPhoto($(this), "", "");
-        });
-
-        hide($panel.find(".realisation-modal__excerpt"));
-        hide($panel.find(".realisation-modal__fact"));
-        hide($panel.find(".realisation-modal__facts"));
-        hide($panel.find(".realisation-modal__details"));
-        hide($map);
-        hide($panel.find(".realisation-modal__split"));
-        hide($panel.find(".realisation-modal__aside"));
-        hide($panel.find(".realisation-modal__gallery"));
+        destroyGallery();
     }
 
     function fillPanel($link, slug) {
         const $panel = dialog();
         const title = $.trim($link.find(".heading-medium").first().text());
-        const $content = $link.find(".realisation-card__content").first();
-        const excerpt = $content.length ? $content.html() : "";
-        const duration = factValue($link, "Durée", "data-duration");
-        const date = factValue($link, "Livré le", "data-date");
-        const lat = $.trim($link.attr("data-lat") || "");
-        const lng = $.trim($link.attr("data-lng") || "");
-        const coords = $.trim($link.attr("data-coords") || "");
-        const hasCoords = coords !== "" && lat !== "" && lng !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-        const images = imageUrls($link);
-        const hasDuration = Boolean(duration);
-        const hasDate = Boolean(date);
-        const hasFacts = hasDuration || hasDate;
 
         resetPanel();
         setDialogColor(blockColor($link));
         $panel.attr("data-slug", slug);
         $panel.find(".realisation-modal__title").text(title);
 
-        if (excerpt && $.trim($content.text())) {
-            $panel.find(".realisation-modal__excerpt").html(excerpt);
-            show($panel.find(".realisation-modal__excerpt"));
-        }
-
-        if (hasDuration) {
-            $panel.find('[data-fact="duration"] .realisation-modal__value').text(duration);
-            show($panel.find('[data-fact="duration"]'));
-        }
-
-        if (hasDate) {
-            $panel.find('[data-fact="date"] .realisation-modal__value').text(date);
-            show($panel.find('[data-fact="date"]'));
-        }
-
-        if (hasFacts) {
-            show($panel.find(".realisation-modal__facts"));
-            show($panel.find(".realisation-modal__details"));
-        } else {
-            hide($panel.find(".realisation-modal__facts"));
-            hide($panel.find(".realisation-modal__details"));
-        }
-
-        if (hasCoords) {
-            $panel.find(".realisation-modal__coords-value").text(coords);
-            $panel.find(".realisation-modal__map iframe").attr({
-                title: title ? "Carte de " + title : "Carte",
-                src: "https://maps.google.com/maps?hl=fr&q=" + encodeURIComponent(lat + "," + lng) + "&z=13&output=embed"
-            });
-            show($panel.find(".realisation-modal__map"));
-        }
-
-        if (hasFacts || hasCoords) {
-            show($panel.find(".realisation-modal__split"));
-        }
-
-        if (images.length) {
-            const $aside = $panel.find(".realisation-modal__aside");
-            const $extra = $aside.find(".realisation-modal__photo");
-
-            setPhoto($panel.find(".realisation-modal__photo--main"), images[0], title);
-            show($panel.find(".realisation-modal__gallery"));
-
-            if (images.length > 1) {
-                setPhoto($extra.eq(0), images[1], title);
-                setPhoto($extra.eq(1), images[2] || "", title);
-                show($aside);
-            }
-        }
+        return {
+            title: title,
+            urls: mediaUrls($link)
+        };
     }
 
     function showShell() {
@@ -228,7 +226,7 @@
     }
 
     function hideShell() {
-        dialog().find(".realisation-modal__map iframe").removeAttr("src");
+        destroyGallery();
         modal().attr("hidden", "hidden").removeClass("is-open");
         window.document.body.classList.remove("has-realisation-modal");
 
@@ -276,8 +274,9 @@
             return;
         }
 
-        fillPanel($link, slug);
+        const media = fillPanel($link, slug);
         showShell();
+        mountGallery(media.urls, media.title);
         dialog().find(".realisation-modal__close").trigger("focus");
     }
 
@@ -313,7 +312,7 @@
             return;
         }
 
-        const nodes = dialog().find("button, a[href], input, textarea, select, iframe").filter(":visible").get();
+        const nodes = dialog().find("button, a[href], input, textarea, select, video").filter(":visible").get();
 
         if (!nodes.length) {
             return;

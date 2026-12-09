@@ -105,30 +105,7 @@ class SM_Ajax {
 	}
 
 	/**
-	 * Normalised map point for a realisation location field.
-	 *
-	 * @param mixed $location ACF google map value.
-	 * @return array{lat: string, lng: string, label: string}|array{}
-	 */
-	public static function realisation_coordinates( $location ) {
-		if ( ! is_array( $location ) || ! isset( $location['lat'], $location['lng'] ) || '' === (string) $location['lat'] || '' === (string) $location['lng'] ) {
-			return array();
-		}
-
-		$lat    = (float) $location['lat'];
-		$lng    = (float) $location['lng'];
-		$label  = number_format( abs( $lat ), 6, '.', '' ) . ( $lat >= 0 ? 'N' : 'S' );
-		$label .= ', ' . number_format( abs( $lng ), 6, '.', '' ) . ( $lng >= 0 ? 'E' : 'W' );
-
-		return array(
-			'lat'   => (string) $location['lat'],
-			'lng'   => (string) $location['lng'],
-			'label' => $label,
-		);
-	}
-
-	/**
-	 * Gallery image URLs for the modal.
+	 * Media URLs for the realisation modal slider.
 	 *
 	 * The featured image stays on the card background. The script reuses that
 	 * URL when this list is empty.
@@ -151,25 +128,26 @@ class SM_Ajax {
 				continue;
 			}
 
-			$url = wp_get_attachment_image_url( $image_id, 'large' );
+			$mime = (string) get_post_mime_type( $image_id );
+			$url  = str_starts_with( $mime, 'video/' )
+				? wp_get_attachment_url( $image_id )
+				: wp_get_attachment_image_url( $image_id, 'large' );
 
 			if ( $url ) {
 				$urls[] = $url;
 			}
 		}
 
-		return array_slice( array_values( array_unique( $urls ) ), 0, 3 );
+		return array_values( array_unique( $urls ) );
 	}
 
 	/**
 	 * Data attributes consumed by the realisation modal.
 	 *
-	 * Title and excerpt are already printed in the card. Duration and date are
-	 * printed on the full card, so they are added here only for the taxonomy card.
-	 *
-	 * @param bool $include_facts Whether to add duration and date attributes.
+	 * The title is printed in the card. Every gallery media URL is passed so
+	 * the modal slider can render the full set.
 	 */
-	public static function realisation_modal_attributes( $include_facts = false ) {
+	public static function realisation_modal_attributes() {
 		$post_id = get_the_ID();
 
 		if ( ! $post_id ) {
@@ -180,31 +158,10 @@ class SM_Ajax {
 			'data-realisation' => (string) get_post_field( 'post_name', $post_id ),
 		);
 
-		$point = self::realisation_coordinates( get_field( 'location', $post_id ) );
-
-		if ( $point ) {
-			$attributes['data-lat']    = $point['lat'];
-			$attributes['data-lng']    = $point['lng'];
-			$attributes['data-coords'] = $point['label'];
-		}
-
 		$urls = self::realisation_gallery_urls( $post_id );
 
 		if ( $urls ) {
 			$attributes['data-images'] = wp_json_encode( $urls );
-		}
-
-		if ( $include_facts ) {
-			$duration = get_field( 'duration', $post_id );
-			$date     = get_field( 'date', $post_id );
-
-			if ( $duration ) {
-				$attributes['data-duration'] = (string) $duration;
-			}
-
-			if ( $date ) {
-				$attributes['data-date'] = (string) $date;
-			}
 		}
 
 		foreach ( $attributes as $name => $value ) {
@@ -231,16 +188,22 @@ class SM_Ajax {
 	}
 
 	/**
-	 * Render every realisation card for a pole term.
+	 * Render the two latest realisation cards for a pole term.
 	 *
-	 * A term ID of 0 returns every realisation.
+	 * Filterable lists stay at two cards for one pole. The taxonomy slider uses
+	 * its own query and is not limited here.
 	 *
 	 * @param int $term_id Pole term ID.
 	 * @return string
 	 */
 	public static function realisation_cards_html( $term_id ) {
 		$term_id = absint( $term_id );
-		$args    = array(
+
+		if ( ! $term_id ) {
+			return '<li class="realisation-card realisation-card--empty"><p>Aucune réalisation pour ce pôle.</p></li>';
+		}
+
+		$args = array(
 			'post_type'           => 'realisation',
 			'post_status'         => 'publish',
 			'posts_per_page'      => 2,
@@ -248,17 +211,14 @@ class SM_Ajax {
 			'no_found_rows'       => true,
 			'orderby'             => 'date',
 			'order'               => 'DESC',
-		);
-
-		if ( $term_id ) {
-			$args['tax_query'] = array(
+			'tax_query'           => array(
 				array(
 					'taxonomy' => 'pole',
 					'field'    => 'term_id',
 					'terms'    => $term_id,
 				),
-			);
-		}
+			),
+		);
 
 		$query = new WP_Query( $args );
 
@@ -267,7 +227,7 @@ class SM_Ajax {
 		if ( $query->have_posts() ) {
 			while ( $query->have_posts() ) {
 				$query->the_post();
-				get_template_part( 'template-parts/card', 'realisations' );
+				get_template_part( 'template-parts/card', 'realisation' );
 			}
 		} else {
 			echo '<li class="realisation-card realisation-card--empty"><p>Aucune réalisation pour ce pôle.</p></li>';
@@ -286,7 +246,7 @@ class SM_Ajax {
 
 		$term_id = isset( $_POST['term'] ) ? absint( wp_unslash( $_POST['term'] ) ) : 0;
 
-		if ( $term_id && ! term_exists( $term_id, 'pole' ) ) {
+		if ( ! $term_id || ! term_exists( $term_id, 'pole' ) ) {
 			wp_send_json_error(
 				array(
 					'message' => 'Terme invalide',
@@ -298,7 +258,7 @@ class SM_Ajax {
 		wp_send_json_success(
 			array(
 				'html'  => self::realisation_cards_html( $term_id ),
-				'color' => $term_id ? self::pole_color( $term_id ) : '',
+				'color' => self::pole_color( $term_id ),
 			)
 		);
 	}

@@ -10,15 +10,18 @@ defined('ABSPATH') || exit;
  * @package Serimetal
  */
 
-$content    = get_the_content();
-$background = get_the_post_thumbnail_url( get_the_ID(), 'large' );
+$content     = get_the_content();
+$background  = get_the_post_thumbnail_url( get_the_ID(), 'large' );
 $has_content = $content && strlen( trim( $content ) ) > 0;
+$is_slide    = ! empty( $args['is_slide'] );
+$post_id     = get_the_ID();
 ?>
 
-<li class="realisation-card swiper-slide">
+
+<li class="realisation-card<?php echo $is_slide ? ' swiper-slide' : ''; ?>">
 	<a class="realisation-card__link" 
 		href="<?php echo esc_url( get_permalink() ); ?>"
-		<?php SM_Ajax::realisation_modal_attributes( true ); ?>
+		<?php SM_Ajax::realisation_modal_attributes(); ?>
 		<?php echo $background ? ' style="background-image: url(' . esc_url( $background ) . ');"' : ''; ?>
 	>
 		<span class="realisation-card__overlay" aria-hidden="true"></span>

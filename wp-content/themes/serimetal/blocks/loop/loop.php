@@ -9,14 +9,9 @@
  * @param array   $context    The context provided to the block by the post or its parent block.
  */
 
-$allowed_types = array( 'poles', 'realisation', 'recrutement' );
 $type          = get_field( 'type' );
 $taxo          = get_field( 'taxo' ); // only for realisation type
 $page_ids      = get_field( 'page' );
-
-if ( ! in_array( $type, $allowed_types, true ) ) {
-	$type = 'realisation';
-}
 
 $query_args = array(
 	'post_status'         => 'publish',
@@ -85,7 +80,7 @@ if ( $is_slider ) {
 if ( 'realisation' === $type && $pole_color ) {
 	$classes[] = 'has-pole-color';
 }
-$type = $taxo ? 'realisations-taxo' : $type;
+
 $wrapper_attributes = get_block_wrapper_attributes(
 	array(
 		'class' => implode( ' ', $classes ),
@@ -96,7 +91,7 @@ $wrapper_attributes = get_block_wrapper_attributes(
 ?>
 
 <div <?php echo $wrapper_attributes; ?>>
-	<?php if ( 'realisation' === $type ) : ?>
+	<?php if ( 'realisation' === $type && empty( $taxo ) ) : ?>
 		<?php if ( $pole_terms ) : ?>
 			<div class="realisation-filters">
 				<div class="realisation-filters__tabs" role="tablist">
@@ -117,10 +112,6 @@ $wrapper_attributes = get_block_wrapper_attributes(
 						</button>
 					<?php endforeach; ?>
 				</div>
-				<!-- <button type="button" class="btn-filled-secondary realisation-filter" data-term="0">
-					<?php //echo esc_html( 'Voir toutes les autres' ); ?>
-					<i class="ph ph-caret-right" aria-hidden="true"></i>
-				</button> -->
 			</div>
 		<?php endif; ?>
 
@@ -140,7 +131,7 @@ $wrapper_attributes = get_block_wrapper_attributes(
 						'template-parts/card',
 						$type,
 						array(
-							'is_preview' => ! empty( $is_preview ),
+							'is_slide'   => $is_slider,
 						)
 					);
 				endwhile;

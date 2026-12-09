@@ -48,39 +48,13 @@
         }
     }
 
-    function hideIndicator($block, animate) {
-        const $indicator = $block.find(".realisation-filters__indicator");
-
-        if (!$indicator.length) {
-            return;
-        }
-
-        if (!animate || prefersReducedMotion()) {
-            $indicator.css("transition", "none");
-        }
-
-        $indicator.removeClass("is-visible");
-
-        if (!animate || prefersReducedMotion()) {
-            $indicator.get(0).offsetHeight;
-            $indicator.css("transition", "");
-        }
-    }
-
     function setActive($block, $button, animate) {
         const $tabs = $block.find(".realisation-filters__tabs");
 
         $block.find(".realisation-filter").removeClass("is-active");
         $tabs.find(".realisation-filter").attr("aria-selected", "false");
-        $button.addClass("is-active");
-
-        if ($button.closest(".realisation-filters__tabs").length) {
-            $button.attr("aria-selected", "true");
-            moveIndicator($block, $button, animate);
-            return;
-        }
-
-        hideIndicator($block, animate);
+        $button.addClass("is-active").attr("aria-selected", "true");
+        moveIndicator($block, $button, animate);
     }
 
     function revealLoop($loop) {
